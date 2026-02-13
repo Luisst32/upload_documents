@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Subir Archivos - Cloud Manager{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h2>Subida de Archivos</h2>
+        <p class="subtitle">Cloudflare Compatible (Chunked Upload)</p>
+    </div>
+
+    <div class="upload-area">
+        <input type="file" id="fileInput" class="file-input">
+        <label for="fileInput" class="file-label">
+            <span class="icon">📂</span>
+            <span>Selecciona o arrastra un archivo aquí</span>
+        </label>
+    </div>
+
+    <div class="actions">
+        <button onclick="uploadFileChunks()" id="btnSubir" class="btn-primary" disabled>
+            Subir Archivo
+        </button>
+    </div>
+
+    <div id="progress-wrapper" class="progress-container">
+        <div class="progress-bar-bg">
+            <div id="progress-bar" class="progress-bar-fill"></div>
+        </div>
+        <span id="progress-text">0%</span>
+    </div>
+
+    <div id="status" class="status-message"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/upload.js"></script>
+<script>
+    // Simple Auth Check
+    const token = localStorage.getItem('token');
+    if (!token) {
+        window.location.href = '/login';
+    }
+
+    document.getElementById('fileInput').addEventListener('change', function () {
+        const btn = document.getElementById('btnSubir');
+        if (this.files.length > 0) {
+            btn.disabled = false;
+            document.querySelector('.file-label span:last-child').innerText = this.files[0].name;
+        } else {
+            btn.disabled = true;
+        }
+    });
+</script>
+{% endblock %}

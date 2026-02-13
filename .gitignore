@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.env
+
+# Datos y Logs
+logs/
+archivos_subidos/
+uploads/
+db.sqlite3
+
+# IDEs
+.vscode/
+.idea/

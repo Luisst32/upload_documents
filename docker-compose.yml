@@ -1,0 +1,25 @@
+version: '3.8'
+
+services:
+  app:
+    build: .
+    image: my-docker-manager:latest
+    container_name: docker_manager_app
+    restart: unless-stopped
+    # network_mode: "host" avoids NAT/bridge issues on Linux and simplifies DB connection
+    network_mode: "host"
+    volumes:
+      # CRITICAL: Access to host Docker socket to manage containers
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Persist uploads
+      - ./archivos_subidos:/app/archivos_subidos
+    # Load environment variables from .env file on the host
+    env_file:
+      - .env
+    privileged: true
+    user: root
+    environment:
+      # In host mode, 'localhost' refers to the actual server
+      - POSTGRES_HOST=localhost
+      - POSTGRES_PORT=5432
+    # extra_hosts not needed in host mode

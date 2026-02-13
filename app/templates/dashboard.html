@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Nube - Dashboard{% endblock %}
+
+{% block content %}
+<!-- Navbar -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm">
+    <div class="container-fluid">
+        <a class="navbar-brand fw-bold" href="#">
+            <i class="bi bi-cloud-check-fill me-2"></i>CloudManager
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarContent">
+            <form class="d-flex mx-auto" style="max-width: 500px; width: 100%;"
+                onsubmit="event.preventDefault(); searchItems();">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-0"><i class="bi bi-search"></i></span>
+                    <input id="searchInput" class="form-control border-0" type="search" placeholder="Buscar archivos..."
+                        onkeyup="if(event.key === 'Enter') searchItems()">
+                </div>
+            </form>
+            <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">
+                        <i class="bi bi-person-circle fs-5"></i>
+                    </a>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li><a class="dropdown-item" href="#">Perfil</a></li>
+                        <li>
+                            <hr class="dropdown-divider">
+                        </li>
+                        <li><a class="dropdown-item text-danger" href="/login">Cerrar Sesión</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3 col-lg-2 d-none d-md-block">
+            <div class="list-group shadow-sm rounded-3 overflow-hidden">
+                <a href="#" id="nav-drive" class="list-group-item list-group-item-action active border-0 py-3"
+                    onclick="loadFolder(null)">
+                    <i class="bi bi-hdd-network me-2"></i> Mi Unidad
+                </a>
+
+                <a href="#" id="btn-starred-nav" class="list-group-item list-group-item-action border-0 py-3"
+                    onclick="loadStarredPage()">
+                    <i class="bi bi-star me-2"></i> Destacados
+                </a>
+                <a href="#" id="nav-trash" class="list-group-item list-group-item-action border-0 py-3 text-danger"
+                    onclick="loadTrash()">
+                    <i class="bi bi-trash me-2"></i> Papelera
+                </a>
+                <a href="#" id="nav-docker" class="list-group-item list-group-item-action border-0 py-3 text-dark"
+                    onclick="loadDocker()">
+                    <i class="bi bi-box-seam me-2"></i> Dockers
+                </a>
+            </div>
+
+            <!-- Storage Widget -->
+            <div class="card mt-4 border-0 shadow-sm">
+                <div class="card-body">
+                    <h6 class="card-title text-muted fw-bold small">ALMACENAMIENTO</h6>
+                    <div class="progress my-2" style="height: 6px;">
+                        <div id="storage-progress" class="progress-bar bg-primary" style="width: 0%"></div>
+                    </div>
+                    <p id="storage-text" class="card-text small text-muted mb-0">Calculando...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-9 col-lg-10">
+            <!-- Toolbar -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0 bg-white px-3 py-2 rounded shadow-sm" id="breadcrumb-list">
+                        <!-- JS Injected -->
+                    </ol>
+                </nav>
+
+                <div class="btn-group shadow-sm">
+                    <button type="button" class="btn btn-light" id="btn-new-folder" onclick="showCreateFolderModal()">
+                        <i class="bi bi-folder-plus text-primary"></i> <span class="d-none d-sm-inline ms-1">Nueva
+                            Carpeta</span>
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btn-upload" onclick="triggerUpload()">
+                        <i class="bi bi-cloud-upload"></i> <span class="d-none d-sm-inline ms-1">Subir Archivo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bulk Action Toolbar (Hidden by default) -->
+            <div id="bulk-toolbar"
+                class="d-none bg-primary text-white p-2 rounded mb-3 d-flex align-items-center justify-content-between shadow">
+                <div class="d-flex align-items-center">
+                    <div class="form-check ms-3">
+                        <input class="form-check-input" type="checkbox" id="selectAllCheckbox"
+                            onchange="toggleSelectAll()">
+                        <label class="form-check-label fw-bold" for="selectAllCheckbox">Seleccionar todo</label>
+                    </div>
+                    <span class="ms-3 border-start ps-3" id="selection-count">0 seleccionados</span>
+                </div>
+                <div id="bulk-actions-normal">
+                    <button class="btn btn-light btn-sm text-danger fw-bold" onclick="bulkDelete()">
+                        <i class="bi bi-trash"></i> Eliminar
+                    </button>
+                </div>
+                <div id="bulk-actions-trash" class="d-none">
+                    <button class="btn btn-light btn-sm text-success fw-bold me-2" onclick="bulkRestore()">
+                        <i class="bi bi-arrow-counterclockwise"></i> Restaurar
+                    </button>
+                    <button class="btn btn-light btn-sm text-danger fw-bold" onclick="bulkDeleteForever()">
+                        <i class="bi bi-x-circle"></i> Eliminar Definitivamente
+                    </button>
+                </div>
+            </div>
+
+            <!-- File Grid -->
+            <div id="file-explorer" class="row row-cols-2 row-cols-sm-3 row-cols-md-4 row-cols-lg-5 g-3">
+                <!-- JS Injected items -->
+                <div class="col-12 text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Create Folder -->
+<div class="modal fade" id="folderModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold">Nueva Carpeta</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" class="form-control form-control-lg" id="newFolderName"
+                    placeholder="Ej. Documentos Personales" autocomplete="off">
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary px-4" onclick="createFolder()">Crear</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Premium File Viewer Modal (Fullscreen, Dark) -->
+<div class="modal fade" id="fileViewerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-fullscreen">
+        <div class="modal-content bg-dark text-white">
+            <div class="modal-header border-0 bg-transparent position-absolute w-100 z-3 p-3"
+                style="background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);">
+                <h5 class="modal-title w-100 text-center text-truncate px-5" id="fileViewerTitle">Vista Previa</h5>
+                <button type="button"
+                    class="btn-close btn-close-white position-absolute top-50 end-0 translate-middle-y me-3"
+                    data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 d-flex justify-content-center align-items-center position-relative"
+                id="fileViewerBody">
+                <!-- Content injected via JS -->
+            </div>
+            <div class="modal-footer border-0 bg-transparent position-absolute bottom-0 w-100 justify-content-center pb-4"
+                style="background: linear-gradient(0deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%); z-index: 10;">
+                <a href="#" id="downloadLink" class="btn btn-primary rounded-pill px-4 shadow-lg"><i
+                        class="bi bi-download me-2"></i>Descargar Original</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Properties Modal -->
+<div class="modal fade" id="propertiesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-info-circle me-2 text-primary"></i>Propiedades</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" id="propertiesBody">
+                <!-- Properties Injected JS -->
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary rounded-pill px-4"
+                    data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload Widget Container -->
+<div id="upload-widget-container" class="position-fixed bottom-0 end-0 m-3"
+    style="max-width: 350px; width: 100%; z-index: 9999;">
+    <!-- Injected via JS -->
+</div>
+
+<!-- Paste FAB -->
+<div id="fab-paste-container" class="position-fixed bottom-0 start-50 translate-middle-x mb-4 z-3">
+    <!-- Injected via JS -->
+</div>
+
+<!-- Hidden Upload (Use style display none instead of class for max compatibility) -->
+<input type="file" id="hiddenFileInput" style="display: none;" multiple onchange="handleFileUpload(this)">
+
+<!-- Dropzone Overlay -->
+<div id="drop-zone-overlay"
+    class="d-none position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
+    style="background: rgba(13, 110, 253, 0.8); z-index: 9999; backdrop-filter: blur(2px);">
+    <div class="text-center text-white">
+        <i class="bi bi-cloud-upload display-1"></i>
+        <h2 class="mt-3 fw-bold">Soltar archivos para subir</h2>
+        <p class="fs-5">Solo en "Mi Unidad"</p>
+    </div>
+</div>
+
+<!-- Docker Console Modal -->
+<div class="modal fade" id="dockerConsoleModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-monospace"><i class="bi bi-terminal-fill me-2"></i>Terminal: <span
+                        id="consoleContainerName" class="text-success"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div id="consoleOutput" class="bg-black p-3 font-monospace overflow-auto"
+                    style="height: 400px; font-size: 0.9rem; white-space: pre-wrap;">
+                    <span class="text-muted">Conectado al contenedor. Escribe un comando...</span>
+                </div>
+                <!-- Controls -->
+                <div class="px-3 pt-2 bg-dark border-top border-secondary d-flex align-items-center">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="minecraftMode">
+                        <label class="form-check-label text-light small" for="minecraftMode">Modo Minecraft
+                            (RCON)</label>
+                    </div>
+                </div>
+                <div class="p-2 bg-dark">
+                    <form onsubmit="event.preventDefault(); sendDockerCommand();">
+                        <div class="input-group">
+                            <span
+                                class="input-group-text bg-transparent border-0 text-success text-bold font-monospace">$</span>
+                            <input type="text" id="consoleInput"
+                                class="form-control bg-transparent text-white border-0 font-monospace shadow-none"
+                                autocomplete="off" placeholder="comando..." autofocus>
+                            <button class="btn btn-outline-secondary" type="submit">Enviar</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Docker Logs Modal -->
+<div class="modal fade" id="dockerLogsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content bg-dark text-white border-secondary">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title font-monospace"><i class="bi bi-file-text me-2"></i>Logs: <span
+                        id="logsContainerName" class="text-info"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body bg-black p-3 font-monospace" style="font-size: 0.85rem; white-space: pre-wrap;"
+                id="logsOutput">
+                <div class="text-center text-muted py-5">
+                    <div class="spinner-border text-light"></div>
+                </div>
+            </div>
+            <div class="modal-footer border-secondary">
+                <button type="button" class="btn btn-outline-light btn-sm" onclick="refreshLogs()"><i
+                        class="bi bi-arrow-clockwise"></i> Recargar</button>
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/app.js?v=FIXED_CACHE_8"></script>
+<script src="/static/js/docker.js?v=17"></script>
+<script>
+    // Init validation
+    if (!localStorage.getItem('token')) window.location.href = '/login';
+    loadFolder(null);
+
+    // Bootstrap Modal Instance for JS control
+    const folderModalObj = new bootstrap.Modal(document.getElementById('folderModal'));
+
+    function showCreateFolderModal() {
+        folderModalObj.show();
+        setTimeout(() => document.getElementById('newFolderName').focus(), 500);
+    }
+
+    function closeModal() {
+        folderModalObj.hide();
+    }
+</script>
+{% endblock %}
